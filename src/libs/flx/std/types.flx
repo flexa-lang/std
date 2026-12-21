@@ -2,16 +2,24 @@
 // MIT License
 // Copyright (c) 2024 Carlos Eduardo de Borba Machado
 
-namespace flx;
 
-struct Exception {
-	var error: string;
-	var code: int;
-}
 
 struct Pair {
 	var key: string;
 	var value: any;
+}
+
+// a key and its value, as Dictionary and Hashtable give them (language v3, L7)
+class KeyValue {
+	public {
+		var key: any;
+		var value: any;
+
+		init(key: any, value: any) {
+			self.key = key;
+			self.value = value;
+		}
+	}
 }
 
 struct Point {

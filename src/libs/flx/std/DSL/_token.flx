@@ -1,4 +1,4 @@
-namespace flx;
+
 
 enum {
   TKC_EOF,

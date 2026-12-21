@@ -2,24 +2,26 @@
 // MIT License
 // Copyright (c) 2024 Carlos Eduardo de Borba Machado
 
-namespace flx;
+
 
 using flx.core.console;
 using flx.std.stopwatch;
 
-var usw: StopWatch = create_stopwatch();
+private {
+	var usw = StopWatch();
+}
 
 fun start_test(title: string): void {
     set_console_color(CL_BRIGHT_WHITE, CL_BLACK);
     println("--- ", title, " ---");
     set_console_color(CL_BLACK, CL_WHITE);
-    timer_start(usw);
+    usw.start();
 }
 
 fun end_test(): void {
-    timer_stop(usw);
+    usw.stop();
     set_console_color(CL_BRIGHT_WHITE, CL_BLACK);
-    print_elapsed_time(usw);
+    usw.print_elapsed();
     set_console_color(CL_BLACK, CL_WHITE);
     println();
 }

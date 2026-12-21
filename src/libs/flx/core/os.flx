@@ -1,0 +1,15 @@
+// os core lib
+// MIT License
+// Copyright (c) 2025 Carlos Eduardo de Borba Machado
+
+
+
+struct OS {
+	const name: string;
+	const cwd: string;
+}
+
+fun _os_name(): string;
+fun _os_cwd(): string;
+
+const os: OS = OS{ name = _os_name(), cwd = _os_cwd() };

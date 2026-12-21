@@ -2,11 +2,13 @@
 // MIT License
 // Copyright (c) 2024 Carlos Eduardo de Borba Machado
 
-namespace flx;
 
-const _CONVERTER = 32;
-const _LOWER = "abcdefghijklmnopqrstuvwxyzàáâãäèéêëìíîïòóôõöùúüŷç";
-const _UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZÀÁÂÃÄÈÉÊËÌÍÎÏÒÓÔÕÖÙÚÜŶÇ";
+
+private {
+	const _CONVERTER = 32;
+	const _LOWER = "abcdefghijklmnopqrstuvwxyzàáâãäèéêëìíîïòóôõöùúüŷç";
+	const _UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZÀÁÂÃÄÈÉÊËÌÍÎÏÒÓÔÕÖÙÚÜŶÇ";
+}
 
 fun substr(str: string, start: int, end: int = null): string {
 	var ss = "";
@@ -31,7 +33,7 @@ fun contains(str: string, strc: string): bool {
 	var str_size = len(str);
 	var strc_size = len(strc);
 	var start: int = 0;
-	var end: int = strc_size;
+	var end: int = start + strc_size;
 
 	if (str_size < strc_size) {
 		return false;
@@ -52,7 +54,7 @@ fun counts(str: string, strc: string): int {
 	var str_size = len(str);
 	var strc_size = len(strc);
 	var start: int = 0;
-	var end: int = strc_size;
+	var end: int = start + strc_size;
 
 	var count: int = 0;
 
@@ -141,7 +143,7 @@ fun split(str: string, strc: string): string[] {
 	var splitted: string[size] = {""};
 	var res_i: int = 0;
 	var start: int = 0;
-	var end: int = strc_size;
+	var end: int = start + strc_size;
 
 	while (end <= str_size) {
 		if (substr(str, start, end) == strc) {
@@ -170,7 +172,7 @@ fun replace(str: string, strc: string, strr: string): string {
 	var ss: string = "";
 	var res_i: int = 0;
 	var start: int = 0;
-	var end: int = strc_size;
+	var end: int = start + strc_size;
 
 	while (end <= str_size) {
 		if (substr(str, start, end) == strc) {
@@ -191,17 +193,19 @@ fun to_string(value: any): string {
 	return string(value);
 }
 
-fun _turn_case(str: string, dir: int = 1): string {
-	var ss: string = "";
-	var str_size = len(str);
-	var dict = dir == 1 ? _LOWER : _UPPER;
-	var conv = _CONVERTER * dir;
+private {
+	fun _turn_case(str: string, dir: int = 1): string {
+		var ss: string = "";
+		var str_size = len(str);
+		var dict = dir == 1 ? _LOWER : _UPPER;
+		var conv = _CONVERTER * dir;
 	
-	for (var i: int = 0; i < str_size; i++) {
-		ss += str[i] in dict ? char(int(str[i]) - conv) : str[i];
-	}
+		for (var i: int = 0; i < str_size; i++) {
+			ss += str[i] in dict ? char(int(str[i]) - conv) : str[i];
+		}
 
-	return ss;
+		return ss;
+	}
 }
 
 fun to_upper(str: string): string {

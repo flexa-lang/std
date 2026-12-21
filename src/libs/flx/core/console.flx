@@ -2,7 +2,7 @@
 // MIT License
 // Copyright (c) 2024 Carlos Eduardo de Borba Machado
 
-namespace flx;
+
 
 enum {
 	CL_BLACK,
@@ -28,3 +28,7 @@ fun is_console_visible(): bool;
 fun set_console_color(background_color: int, foreground_color: int);
 fun set_console_cursor_position(x: int, y: int);
 fun set_console_font(font_name: string, font_width: int, font_height: int);
+// a key, without Enter and without echo
+fun readch(): char;
+// writes the text to the standard error, without a line break
+fun err(text: string);

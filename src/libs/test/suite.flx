@@ -15,8 +15,8 @@ using test.dsl.json_test;
 using test.dsl.fml_test;
 using test.dsl.xml_test;
 using test.dsl.yaml_test;
+using flx.std.testing;
 
-include namespace flx;
 
 fun print_test_suite(lib_name: string, test_suite: function) {
 	start_test(lib_name);

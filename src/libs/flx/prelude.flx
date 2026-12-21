@@ -1,0 +1,75 @@
+// prelude standard lib
+// MIT License
+// Copyright (c) 2026 Carlos Eduardo de Borba Machado
+
+// flx.prelude: imported by every module, after its own imports (language v3, L3)
+
+// writes each value with out, without a line break
+fun print(...args) {
+	foreach (var arg in args) {
+		out arg;
+	}
+}
+
+// writes each value with out, then a line break
+fun println(...args) {
+	foreach (var arg in args) {
+		out arg;
+	}
+	out "\n";
+}
+
+// writes each value with out, then reads a line of the standard input; null at the end of it
+fun read(...args): string {
+	foreach (var arg in args) {
+		out arg;
+	}
+	var line: string;
+	in line;
+	return line;
+}
+
+// writes each value in the detailed format of string(), without a line break
+fun log(...args) {
+	foreach (var arg in args) {
+		out string(arg);
+	}
+}
+
+// the base of every exception (language v3, L6): `throw "text"` and the errors of the VM create
+// one; exceptions of a program extend it
+class Exception {
+	public {
+		var message: string;
+		var code: int;
+
+		init(message: string = "", code: int = 0) {
+			self.message = message;
+			self.code = code;
+		}
+	}
+}
+
+// the specific exceptions the std throws (language v3, L7); the VM still throws a plain Exception
+// an index or a position out of the bounds of a collection
+class IndexError extends Exception {
+}
+
+// a key a dictionary or a table does not have
+class KeyError extends Exception {
+}
+
+// an argument with a value the function does not take
+class ValueError extends Exception {
+}
+
+// the protocol of foreach on objects (language v3, L6): next() is called while has_next() is true
+interface Iterator {
+	fun has_next(): bool;
+	fun next(): any;
+}
+
+// an object foreach goes through, by the Iterator its iterator() gives
+interface Iterable {
+	fun iterator(): Iterator;
+}

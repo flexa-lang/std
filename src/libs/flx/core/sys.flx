@@ -1,0 +1,17 @@
+// sys core lib
+// MIT License
+// Copyright (c) 2025 Carlos Eduardo de Borba Machado
+
+
+
+struct Sys {
+	const argv: string[];
+}
+
+fun _sys_argv(): string[];
+// runs a command of the system shell; its exit code
+fun system(cmd: string): int;
+// waits ms milliseconds
+fun sleep(ms: int);
+
+const sys: Sys = Sys{ argv = _sys_argv() };

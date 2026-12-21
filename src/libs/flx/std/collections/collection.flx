@@ -2,118 +2,170 @@
 // MIT License
 // Copyright (c) 2024 Carlos Eduardo de Borba Machado
 
-namespace flx;
+// the linked collections of the std (language v3, L7): List, Stack and Queue extend Collection,
+// a doubly linked list that foreach goes through from the first value to the last
 
-using flx.std.types;
+// a value of a linked collection, with its neighbours
+class Node {
+	public {
+		var value: any;
+		var next: Node;
+		var prev: Node;
 
-struct Node {
-	var value: any;
-	var next: Node;
-	var prev: Node;
-}
-
-struct Collection {
-	var first: Node;
-	var last: Node;
-	var size: int;
-}
-
-fun create_collection(): Collection {
-	return Collection{first=null, last=null, size=0};
-}
-
-fun _default_append(collection: Collection, value: any) {
-	if (collection.first == null) {
-		collection.first = Node{value=ref value, next=null, prev=null};
-		collection.last = collection.first;
-		collection.size = 1;
-	} else if (ref collection.first == ref collection.last) {
-		var new_node = Node{value=ref value, prev=collection.first, next=null};
-		collection.first.next = new_node;
-		collection.last = new_node;
-		collection.size = 2;
-	} else {
-		var new_node = Node{value=ref value, prev=collection.last, next=null};
-		collection.last.next = new_node;
-		collection.last = new_node;
-		collection.size++;
+		init(value: any) {
+			self.value = value;
+		}
 	}
 }
 
-fun _default_get(collection: Collection): any {
-	if (collection.first == null) {
-		throw "Tryed to get from empty collection";
-	}
+// goes through the nodes from the first one
+class CollectionIterator implements Iterator {
+	var _node: Node;
 
-	return ref collection.last.value;
+	public {
+		init(first: Node) {
+			self._node = first;
+		}
+
+		fun has_next(): bool {
+			return self._node != null;
+		}
+
+		fun next(): any {
+			var value = self._node.value;
+			self._node = self._node.next;
+			return value;
+		}
+	}
 }
 
-fun _default_remove(collection: Collection) {
-	if (collection.first == null) {
-		throw "Tryed to remove from empty collection";
-	}
-	if (collection.size == 1) {
-		collection.first = null;
-		collection.last = null;
-	} else {
-		collection.last = collection.last.prev;
-		collection.last.next = null;
-	}
-	collection.size--;
-}
+class Collection implements Iterable {
+	protected {
+		var _first: Node;
+		var _last: Node;
+		var _size: int = 0;
 
-fun exists(collection: Collection, value: any, comparator: function = null) {
-	var current = collection.first;
-
-	while (current != null) {
-		if (comparator != null) {
-			if (comparator(current.value, value)) {
-				return true;
+		fun _add_last(value: any) {
+			var node = Node(value);
+			if (self._last == null) {
+				self._first = node;
+			} else {
+				node.prev = self._last;
+				self._last.next = node;
 			}
-		} else {
-			if (current.value == value) {
-				return true;
+			self._last = node;
+			self._size++;
+		}
+
+		fun _add_first(value: any) {
+			var node = Node(value);
+			if (self._first == null) {
+				self._last = node;
+			} else {
+				node.next = self._first;
+				self._first.prev = node;
+			}
+			self._first = node;
+			self._size++;
+		}
+
+		// unlinks a node of this collection and gives its value
+		fun _unlink(node: Node): any {
+			if (node.prev == null) {
+				self._first = node.next;
+			} else {
+				node.prev.next = node.next;
+			}
+			if (node.next == null) {
+				self._last = node.prev;
+			} else {
+				node.next.prev = node.prev;
+			}
+			self._size--;
+			return node.value;
+		}
+
+		// the node at a position, from the end nearer to it
+		fun _node_at(index: int): Node {
+			if (index < 0 or index >= self._size) {
+				throw IndexError("index " + string(index) + " out of bounds for size " + string(self._size));
+			}
+			if (index < self._size / 2) {
+				var node = self._first;
+				for (var i = 0; i < index; i++) {
+					node = node.next;
+				}
+				return node;
+			}
+			var node = self._last;
+			for (var i = self._size - 1; i > index; i--) {
+				node = node.prev;
+			}
+			return node;
+		}
+
+		fun _empty_error(action: string): IndexError {
+			return IndexError(action + " from an empty " + typeof(self));
+		}
+
+		// copies the values of this collection to the end of another one
+		fun _copy_to(other: Collection) {
+			var node = self._first;
+			while (node != null) {
+				other._add_last(node.value);
+				node = node.next;
 			}
 		}
-		current = current.next;
 	}
 
-	return false;
-}
-
-fun clear(collection: Collection) {
-	collection.first = null;
-	collection.last = null;
-	collection.size = 0;
-}
-
-fun is_empty(collection: Collection): bool {
-	return collection.size == 0;
-}
-
-fun len(collection: Collection): int {
-	return collection.size;
-}
-
-fun to_array(collection: Collection): any[] {
-	var arr: any[collection.size] = {null};
-	var curr_node = collection.first;
-	for (var i = 0; i < collection.size; i++) {
-		if (typeof(curr_node.value) == typeof(Collection)) {
-			arr[i] = to_array(curr_node.value);
-		} else {
-			arr[i] = curr_node.value;
+	public {
+		fun len(): int {
+			return self._size;
 		}
-		curr_node = curr_node.next;
-	}
-	return arr;
-}
 
-fun copy(collection: Collection): Collection {
-	var copy = Collection{};
-	var arr = to_array(collection);
-	foreach (var v in arr) {
-		_default_append(copy, v);
+		fun is_empty(): bool {
+			return self._size == 0;
+		}
+
+		fun clear() {
+			self._first = null;
+			self._last = null;
+			self._size = 0;
+		}
+
+		// true if a value is in the collection, by == or by the comparator(value, other)
+		fun contains(value: any, comparator: function = null): bool {
+			return self.index_of(value, comparator) >= 0;
+		}
+
+		// the position of the first equal value, or -1
+		fun index_of(value: any, comparator: function = null): int {
+			var node = self._first;
+			var index = 0;
+			while (node != null) {
+				if (comparator != null ? comparator(node.value, value) : node.value == value) {
+					return index;
+				}
+				node = node.next;
+				index++;
+			}
+			return -1;
+		}
+
+		// the values from the first to the last; a collection inside becomes an array too
+		fun to_array(): any[] {
+			var arr: any[self._size] = {null};
+			var node = self._first;
+			for (var i = 0; i < self._size; i++) {
+				var value: any = node.value;
+				arr[i] = value is Collection ? value.to_array() : value;
+				node = node.next;
+			}
+			return arr;
+		}
+
+		fun iterator(): Iterator {
+			return CollectionIterator(self._first);
+		}
 	}
-	return copy;
 }

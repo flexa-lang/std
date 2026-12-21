@@ -2,85 +2,158 @@
 // MIT License
 // Copyright (c) 2024 Carlos Eduardo de Borba Machado
 
-namespace flx;
+// Hashtable (language v3, L7): string keys in a fixed number of buckets; foreach gives a KeyValue
+// per key, in the order of the buckets
 
 using flx.std.types;
 using flx.std.math;
 
 const HASHTABLE_SIZE: int = 999;
 
-struct Hashtable {
-	var keys: string[HASHTABLE_SIZE];
-	var values: any[HASHTABLE_SIZE];
-	var size: int;
-}
+private {
+	class HashtableNode {
+		public {
+			var key: string;
+			var value: any;
+			var next: HashtableNode;
 
-fun create_hashtable(): Hashtable {
-	return Hashtable{keys={}, values={}, size=0};
-}
-
-fun hashtable_hash(key: string): int {
-	return hash(key) % HASHTABLE_SIZE;
-}
-
-fun put(ht: Hashtable, key: string, value: any) {
-	var h = hashtable_hash(key);
-	while (ht.keys[h] != null and ht.keys[h] != key) {
-		h = (h + 1) % HASHTABLE_SIZE;
-	}
-	ht.keys[h] = key;
-	ht.values[h] = ref value;
-	ht.size++;
-}
-
-fun delete(ht: Hashtable, key: string) {
-	var h = hashtable_hash(key);
-	if (ht.keys[h] == null) {
-		throw "Tryed deleting non existent key";
-	}
-	ht.keys[h] = null;
-	ht.values[h] = null;
-	ht.size--;
-}
-
-fun get(ht: Hashtable, key: string): any {
-	var h = hashtable_hash(key);
-	if (ht.keys[h] == null) {
-		throw "Tryed get from non existent key";
-	}
-	return ht.values[h];
-}
-
-fun to_array(ht: Hashtable): any[] {
-	var ht_arr: [] = {};
-
-	for (var i = 0; i < HASHTABLE_SIZE; i++) {
-		if (ht.keys[i] != null) {
-			ht_arr += { Pair{key=ht.keys[i], value=ref ht.values[i]} };
+			init(key: string, value: any) {
+				self.key = key;
+				self.value = value;
+			}
 		}
 	}
 
-	return ht_arr;
-}
+	class HashtableIterator implements Iterator {
+		var _entries: KeyValue[];
+		var _index: int = 0;
 
-fun clear(ht: Hashtable) {
-	ht = create_hashtable();
-}
+		public {
+			init(entries: KeyValue[]) {
+				self._entries = entries;
+			}
 
-fun len(ht: Hashtable) {
-	return ht.size;
-}
+			fun has_next(): bool {
+				return self._index < len(self._entries);
+			}
 
-fun copy(ht: Hashtable) {
-	var kc: string[HASHTABLE_SIZE] = {};
-	var vc: any[HASHTABLE_SIZE] = {};
-	
-	for (var i = 0; i < HASHTABLE_SIZE; i++) {
-		if (ht.keys[i] != null) {
-			kc[i] = ht.keys[i];
-			vc[i] = ref ht.values[i];
+			fun next(): any {
+				self._index++;
+				return self._entries[self._index - 1];
+			}
 		}
 	}
+}
 
-	return Hashtable{keys=kc, values=vc, size=ht.size};
+class Hashtable implements Iterable {
+	var _buckets: HashtableNode[];
+	var _size: int = 0;
+
+	fun _bucket(key: string): int {
+		return abs(hash(key) % HASHTABLE_SIZE);
+	}
+
+	fun _node(key: string): HashtableNode {
+		var node = self._buckets[self._bucket(key)];
+		while (node != null and node.key != key) {
+			node = node.next;
+		}
+		return node;
+	}
+
+	public {
+		init() {
+			self.clear();
+		}
+
+		// puts a value for a key; a key that is there gets the new value
+		fun put(key: string, value: any) {
+			var node = self._node(key);
+			if (node != null) {
+				node.value = value;
+				return;
+			}
+			var b = self._bucket(key);
+			node = HashtableNode(key, value);
+			node.next = self._buckets[b];
+			self._buckets[b] = node;
+			self._size++;
+		}
+
+		// the value of a key; KeyError if it is not there
+		fun get(key: string): any {
+			var node = self._node(key);
+			if (node == null) {
+				throw KeyError("key '" + key + "' not found");
+			}
+			return node.value;
+		}
+
+		fun contains(key: string): bool {
+			return self._node(key) != null;
+		}
+
+		// removes a key; KeyError if it is not there
+		fun delete(key: string) {
+			var b = self._bucket(key);
+			var prev: HashtableNode = null;
+			var node = self._buckets[b];
+			while (node != null and node.key != key) {
+				prev = node;
+				node = node.next;
+			}
+			if (node == null) {
+				throw KeyError("key '" + key + "' not found");
+			}
+			if (prev == null) {
+				self._buckets[b] = node.next;
+			} else {
+				prev.next = node.next;
+			}
+			self._size--;
+		}
+
+		fun clear() {
+			var buckets: HashtableNode[HASHTABLE_SIZE] = {null};
+			self._buckets = buckets;
+			self._size = 0;
+		}
+
+		fun len(): int {
+			return self._size;
+		}
+
+		fun is_empty(): bool {
+			return self._size == 0;
+		}
+
+		// a KeyValue per key, in the order of the buckets
+		fun to_array(): KeyValue[] {
+			var arr: KeyValue[self._size] = {null};
+			var i = 0;
+			foreach (var node in self._buckets) {
+				while (node != null) {
+					arr[i] = KeyValue(node.key, node.value);
+					i++;
+					node = node.next;
+				}
+			}
+			return arr;
+		}
+
+		fun copy(): Hashtable {
+			var other = Hashtable();
+			foreach (var node in self._buckets) {
+				while (node != null) {
+					other.put(node.key, node.value);
+					node = node.next;
+				}
+			}
+			return other;
+		}
+
+		fun iterator(): Iterator {
+			return HashtableIterator(self.to_array());
+		}
+	}
 }

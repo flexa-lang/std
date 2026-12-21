@@ -2,247 +2,231 @@
 // MIT License
 // Copyright (c) 2024 Carlos Eduardo de Borba Machado
 
-namespace flx;
+// Dictionary (language v3, L7): keys of any type, compared by ==, kept in the order they were first
+// put in, like the fields of a struct; foreach gives a KeyValue per key, in that order
 
 using flx.std.types;
 using flx.std.math;
-using flx.std.collections.stack;
-using flx.std.collections.list;
-using flx.std.arrays;
-using flx.std.strings;
 
-const LEFT_SIDE = -1;
-const MIDDLE = 0;
-const RIGHT_SIDE = 1;
+private {
+	const INITIAL_BUCKETS = 16;
 
-struct DictionaryNode {
-	var value: any;
-	var key: any;
-	var key_hash: int;
-	var left: DictionaryNode;
-	var right: DictionaryNode;
-}
+	// a key in its bucket chain and in the insertion order
+	class DictionaryNode {
+		public {
+			var key: any;
+			var value: any;
+			var key_hash: int;
+			var next_in_bucket: DictionaryNode;
+			var before: DictionaryNode;
+			var after: DictionaryNode;
 
-struct Dictionary {
-	var root: DictionaryNode;
-	var size: int;
-}
-
-fun stringfy(dict: Dictionary): string;
-
-fun create_dictionary(): Dictionary {
-	return Dictionary{root=null, size=0};
-}
-
-fun emplace(dict: Dictionary, key: any, value: any) {
-	var str_key = string(key);
-	var h = hash(str_key);
-
-	var new_node = DictionaryNode{key=key, key_hash=h, value=ref value, left=null, right=null};
-
-	if (dict.root == null) {
-		dict.root = new_node;
-		dict.size = 1;
-		return;
-	}
-
-	var parent = dict.root;
-	var current = dict.root;
-	var side = MIDDLE;
-
-	while (current != null) {
-		if (h > current.key_hash) {
-			parent = current;
-			current = current.right;
-			side = RIGHT_SIDE;
-		} else if (h < current.key_hash) {
-			parent = current;
-			current = current.left;
-			side = LEFT_SIDE;
-		} else  {
-			if (key == current.key) {
-				current.key = new_node.key;
-				current.key_hash = new_node.key_hash;
-				current.value = ref new_node.value;
-				break;
-			} else {
-				throw "Unhandled collision";
+			init(key: any, value: any, key_hash: int) {
+				self.key = key;
+				self.value = value;
+				self.key_hash = key_hash;
 			}
 		}
 	}
 
-	if (side > MIDDLE) {
-		parent.right = new_node;
-	} else {
-		parent.left = new_node;
-	}
+	class DictionaryIterator implements Iterator {
+		var _node: DictionaryNode;
 
-	dict.size++;
+		public {
+			init(first: DictionaryNode) {
+				self._node = first;
+			}
+
+			fun has_next(): bool {
+				return self._node != null;
+			}
+
+			fun next(): any {
+				var entry = KeyValue(self._node.key, self._node.value);
+				self._node = self._node.after;
+				return entry;
+			}
+		}
+	}
 }
 
-fun erase(dict: Dictionary, key: any) {
-	if (dict.root == null) {
-		throw "Tryed to erase from empty dictionary";
+class Dictionary implements Iterable {
+	var _buckets: DictionaryNode[];
+	var _first: DictionaryNode;
+	var _last: DictionaryNode;
+	var _size: int = 0;
+
+	fun _hash(key: any): int {
+		return hash(string(key));
 	}
 
-	var h = hash(string(key));
-	var parent: DictionaryNode = null;
-	var current = dict.root;
-	var side = MIDDLE;
-
-	while (current != null) {
-		if (unref key == unref current.key) {
-			break;
-		}
-
-		parent = current;
-		if (h > current.key_hash) {
-			current = current.right;
-			side = RIGHT_SIDE;
-		} else {
-			current = current.left;
-			side = LEFT_SIDE;
-		}
+	fun _bucket(key_hash: int): int {
+		return abs(key_hash % len(self._buckets));
 	}
 
-	if (current == null) {
-		return;
+	fun _node(key: any): DictionaryNode {
+		var h = self._hash(key);
+		var node = self._buckets[self._bucket(h)];
+		while (node != null) {
+			if (node.key_hash == h and node.key == key) {
+				return node;
+			}
+			node = node.next_in_bucket;
+		}
+		return null;
 	}
 
-	if (current.left == null and current.right == null) {
-		if (parent == null) {
-			dict.root = null;
-		} else if (side > MIDDLE) {
-			parent.right = null;
-		} else {
-			parent.left = null;
-		}
-	} else if (current.left == null or current.right == null) {
-		var child = current.left != null ? current.left : current.right;
-		if (parent == null) {
-			dict.root = child;
-		} else if (side > MIDDLE) {
-			parent.right = child;
-		} else {
-			parent.left = child;
-		}
-	} else {
-		var successor_parent = current;
-		var successor = current.right;
-		while (successor.left != null) {
-			successor_parent = successor;
-			successor = successor.left;
-		}
-
-		current.key = successor.key;
-		current.key_hash = successor.key_hash;
-		current.value = ref successor.value;
-
-		if (successor_parent.left == successor) {
-			successor_parent.left = successor.right;
-		} else {
-			successor_parent.right = successor.right;
+	// doubles the buckets when the chains get long; the insertion order does not change
+	fun _grow() {
+		var buckets: DictionaryNode[len(self._buckets) * 2] = {null};
+		self._buckets = buckets;
+		var node = self._first;
+		while (node != null) {
+			var b = self._bucket(node.key_hash);
+			node.next_in_bucket = self._buckets[b];
+			self._buckets[b] = node;
+			node = node.after;
 		}
 	}
 
-	dict.size--;
-}
-
-fun find(dict: Dictionary, key: any): any {
-	if (dict.root == null) {
-		throw "Tryed to find in empty dictionary";
-	}
-
-	var h = hash(string(key));
-
-	var current = dict.root;
-
-	while (current != null) {
-		if (unref key == unref current.key) {
-			return ref current.value;
-		}
-		if (h > current.key_hash) {
-			current = current.right;
-		} else if (h < current.key_hash) {
-			current = current.left;
-		}
-	}
-
-	throw "Tryed deleting non existent key";
-}
-
-fun clear(dict: Dictionary) {
-	dict = create_dictionary();
-}
-
-fun len(dict: Dictionary): int {
-	return dict.size;
-}
-
-fun is_empty(dict: Dictionary): bool {
-	return dict.size == 0;
-}
-
-fun _pair_comparator(rval: Pair, lval: Pair) {
-	return rval.key == lval.key;
-}
-
-fun _pair_greater_comparator(rval: Pair, lval: Pair) {
-	return hash(string(rval.value)) > hash(string(lval.value));
-}
-
-fun to_array(dict: Dictionary): any[] {
-	var visited_list = create_list();
-	var current_stack = create_stack();
-	var current = dict.root;
-
-	while (current != null) {
-		var current_pair = Pair{key=current.key, value=ref current.value};
-		var current_left_pair = null;
-		var current_right_pair = null;
-		if (current.left != null) {
-			current_left_pair = Pair{key=current.left.key};
-		}
-		if (current.right != null) {
-			current_right_pair = Pair{key=current.right.key};
+	public {
+		init() {
+			self.clear();
 		}
 
-		if (not exists(visited_list, current_pair, _pair_comparator)) {
-			push(current_stack, current);
-			append(visited_list, current_pair);
+		// puts a value for a key; a key that is there keeps its place and gets the new value
+		fun emplace(key: any, value: any) {
+			var node = self._node(key);
+			if (node != null) {
+				node.value = value;
+				return;
+			}
+			if (self._size >= len(self._buckets) * 2) {
+				self._grow();
+			}
+			var h = self._hash(key);
+			node = DictionaryNode(key, value, h);
+			var b = self._bucket(h);
+			node.next_in_bucket = self._buckets[b];
+			self._buckets[b] = node;
+			if (self._last == null) {
+				self._first = node;
+			} else {
+				node.before = self._last;
+				self._last.after = node;
+			}
+			self._last = node;
+			self._size++;
 		}
-		if (current.left != null and not exists(visited_list, current_left_pair, _pair_comparator)) {
-			current = current.left;
-		} else if (current.right != null and not exists(visited_list, current_right_pair, _pair_comparator)) {
-			current = current.right;
-		} else {
-			pop(current_stack);
-			current = len(current_stack) > 0 ? peek(current_stack) : null;
+
+		// the value of a key; KeyError if it is not there
+		fun find(key: any): any {
+			var node = self._node(key);
+			if (node == null) {
+				throw KeyError("key '" + string(key) + "' not found");
+			}
+			return node.value;
+		}
+
+		fun contains(key: any): bool {
+			return self._node(key) != null;
+		}
+
+		// removes a key; KeyError if it is not there
+		fun erase(key: any) {
+			var h = self._hash(key);
+			var b = self._bucket(h);
+			var prev: DictionaryNode = null;
+			var node = self._buckets[b];
+			while (node != null and not (node.key_hash == h and node.key == key)) {
+				prev = node;
+				node = node.next_in_bucket;
+			}
+			if (node == null) {
+				throw KeyError("key '" + string(key) + "' not found");
+			}
+			if (prev == null) {
+				self._buckets[b] = node.next_in_bucket;
+			} else {
+				prev.next_in_bucket = node.next_in_bucket;
+			}
+			if (node.before == null) {
+				self._first = node.after;
+			} else {
+				node.before.after = node.after;
+			}
+			if (node.after == null) {
+				self._last = node.before;
+			} else {
+				node.after.before = node.before;
+			}
+			self._size--;
+		}
+
+		fun clear() {
+			var buckets: DictionaryNode[INITIAL_BUCKETS] = {null};
+			self._buckets = buckets;
+			self._first = null;
+			self._last = null;
+			self._size = 0;
+		}
+
+		fun len(): int {
+			return self._size;
+		}
+
+		fun is_empty(): bool {
+			return self._size == 0;
+		}
+
+		// the keys in insertion order
+		fun keys(): any[] {
+			var arr: any[self._size] = {null};
+			var node = self._first;
+			for (var i = 0; i < self._size; i++) {
+				arr[i] = node.key;
+				node = node.after;
+			}
+			return arr;
+		}
+
+		// a KeyValue per key, in insertion order
+		fun to_array(): KeyValue[] {
+			var arr: KeyValue[self._size] = {null};
+			var node = self._first;
+			for (var i = 0; i < self._size; i++) {
+				arr[i] = KeyValue(node.key, node.value);
+				node = node.after;
+			}
+			return arr;
+		}
+
+		fun copy(): Dictionary {
+			var other = Dictionary();
+			var node = self._first;
+			while (node != null) {
+				other.emplace(node.key, node.value);
+				node = node.after;
+			}
+			return other;
+		}
+
+		fun iterator(): Iterator {
+			return DictionaryIterator(self._first);
 		}
 	}
 
-	return sort(to_array(visited_list), _pair_greater_comparator);
-}
-
-fun parse_struct(str: any): Dictionary {
-	if (not is_struct(str)) {
-		throw "Value must be a struct";
+	public static {
+		// a dictionary with the fields of a struct, in their order; a struct inside becomes a dictionary
+		fun parse_struct(str: any): Dictionary {
+			if (not (str is struct)) {
+				throw ValueError("value must be a struct");
+			}
+			var dict = Dictionary();
+			foreach (var [key, value] in str) {
+				dict.emplace(key, value is struct ? Dictionary.parse_struct(value) : value);
+			}
+			return dict;
+		}
 	}
-
-	var dict = create_dictionary();
-
-	foreach (var [key, value] in str) {
-		emplace(dict, key, is_struct(ref value) ? parse_struct(ref value) : value);
-	}
-	
-	return dict;
-}
-
-fun copy(dict: Dictionary): Dictionary {
-	var copyd = create_dictionary();
-	var arr = to_array(dict);
-	foreach (var v in arr) {
-		emplace(copyd, v.key, ref v.value);
-	}
-	return copyd;
 }

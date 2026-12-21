@@ -2,7 +2,7 @@
 // MIT License
 // Copyright (c) 2024 Carlos Eduardo de Borba Machado
 
-namespace flx;
+
 
 using flx.std.types;
 
@@ -72,8 +72,12 @@ struct Font {
 	var orientation: int;
 }
 
+fun _create_font(size: int, name: string, weight: int, italic: bool,
+	underline: bool, strike: bool, orientation: int): Font;
 fun create_font(size: int = 20, name: string = "Arial", weight: int = 0, italic: bool = false,
-	underline: bool = false, strike: bool = false, orientation: int = 0): Font;
+	underline: bool = false, strike: bool = false, orientation: int = 0): Font {
+	return _create_font(size, name, weight, italic, underline, strike, orientation);
+}
 fun destroy_font(font: Font);
 
 struct Window {

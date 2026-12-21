@@ -2,30 +2,32 @@
 // MIT License
 // Copyright (c) 2024 Carlos Eduardo de Borba Machado
 
-namespace flx;
-
 using flx.core.datetime;
 
-struct StopWatch {
-    var start_time: int;
-    var end_time: int;
-    var elapsed_time: int;
-}
+// measures the time between start() and stop(), in milliseconds (language v3, L7)
+class StopWatch {
+	var _start_time: int = 0;
+	var _end_time: int = 0;
+	var _elapsed_time: int = 0;
 
-fun create_stopwatch(): StopWatch {
-	return StopWatch{start_time=0, end_time=0, elapsed_time=0};
-}
+	public {
+		fun start() {
+			self._elapsed_time = 0;
+			self._start_time = clock();
+		}
 
-fun timer_start(sw: StopWatch): void {
-	sw.elapsed_time = 0;
-    sw.start_time = clock();
-}
+		fun stop() {
+			self._end_time = clock();
+			self._elapsed_time = self._end_time - self._start_time;
+		}
 
-fun timer_stop(sw: StopWatch): void {
-    sw.end_time = clock();
-	sw.elapsed_time = sw.end_time - sw.start_time;
-}
+		// the milliseconds between the last start() and stop()
+		fun elapsed(): int {
+			return self._elapsed_time;
+		}
 
-fun print_elapsed_time(sw: StopWatch): void {
-    println("elapsed time: ", sw.elapsed_time, " ms");
+		fun print_elapsed() {
+			println("elapsed time: ", self._elapsed_time, " ms");
+		}
+	}
 }

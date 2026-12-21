@@ -4,62 +4,61 @@
 using flx.std.testing;
 using flx.std.collections.queue;
 
-include namespace flx;
 
-var default_queue: Queue = create_queue();
-enqueue(default_queue, 1);
-enqueue(default_queue, 2);
-enqueue(default_queue, 3);
-enqueue(default_queue, 4);
-enqueue(default_queue, 5);
-enqueue(default_queue, 6);
+var default_queue: Queue = Queue();
+default_queue.enqueue(1);
+default_queue.enqueue(2);
+default_queue.enqueue(3);
+default_queue.enqueue(4);
+default_queue.enqueue(5);
+default_queue.enqueue(6);
 
 fun queue_enqueue() {
 	// arrange
-	var queue: Queue = create_queue();
+	var queue: Queue = Queue();
 	
 	// act
-	enqueue(queue, 1);
-	enqueue(queue, 2);
-	enqueue(queue, 3);
+	queue.enqueue(1);
+	queue.enqueue(2);
+	queue.enqueue(3);
 	
 	// assert
-	assert_equals(this + "[size]", 3, len(queue));
-	assert_equals(this + "[content]", {1, 2, 3}, to_array(queue));
+	assert_equals(this.name + "_size", 3, queue.len());
+	assert_equals(this.name + "_content", {1, 2, 3}, queue.to_array());
 }
 
 fun queue_dequeue() {
 	// arrange
-	var queue: Queue = copy(default_queue);
+	var queue: Queue = default_queue.copy();
 	
 	// act
-	dequeue(queue);
-	dequeue(queue);
-	dequeue(queue);
+	queue.dequeue();
+	queue.dequeue();
+	queue.dequeue();
 	
 	// assert
-	assert_equals(this + "[size]", 3, len(queue));
-	assert_equals(this + "[content]", {4, 5, 6}, to_array(queue));
+	assert_equals(this.name + "_size", 3, queue.len());
+	assert_equals(this.name + "_content", {4, 5, 6}, queue.to_array());
 }
 
 fun queue_front() {
 	// arrange
 	
 	// act
-	var val: int = front(default_queue);
+	var val: int = default_queue.front();
 	
 	// assert
-	assert_equals(this, 1, val);
+	assert_equals(this.name, 1, val);
 }
 
 fun queue_back() {
 	// arrange
 	
 	// act
-	var val: int = back(default_queue);
+	var val: int = default_queue.back();
 	
 	// assert
-	assert_equals(this, 6, val);
+	assert_equals(this.name, 6, val);
 }
 
 fun queue_test_suite() {

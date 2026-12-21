@@ -3,18 +3,18 @@
 
 using flx.std.testing;
 using flx.std.collections.hashtable;
+using flx.std.types;
 
-include namespace flx;
 
-var default_hashtable: Hashtable = create_hashtable();
-put(default_hashtable, "one", 1);
-put(default_hashtable, "two", 2);
-put(default_hashtable, "three", 3);
-put(default_hashtable, "four", 4);
-put(default_hashtable, "five", 5);
-put(default_hashtable, "six", 6);
+var default_hashtable: Hashtable = Hashtable();
+default_hashtable.put("one", 1);
+default_hashtable.put("two", 2);
+default_hashtable.put("three", 3);
+default_hashtable.put("four", 4);
+default_hashtable.put("five", 5);
+default_hashtable.put("six", 6);
 
-fun _ht_arr_pair_comparator(rval: Pair[], lval: Pair[]): bool {
+fun _ht_arr_pair_comparator(rval: any[], lval: any[]): bool {
 	if (len(rval) != len(lval)) {
 		return false;
 	}
@@ -36,38 +36,38 @@ fun hashtable_get() {
 	// arrange
 	
 	// act
-	var val: int = get(default_hashtable, "four");
+	var val: int = default_hashtable.get("four");
 	
 	// assert
-	assert_equals(this, 4, val);
+	assert_equals(this.name, 4, val);
 }
 
 fun hashtable_put() {
 	// arrange
-	var hashtable: Hashtable = create_hashtable();
+	var hashtable: Hashtable = Hashtable();
 	
 	// act
-	put(hashtable, "one", 1);
-	put(hashtable, "two", 2);
-	put(hashtable, "three", 3);
+	hashtable.put("one", 1);
+	hashtable.put("two", 2);
+	hashtable.put("three", 3);
 	
 	// assert
-	assert_equals(this + "[size]", 3, len(hashtable));
-	assert_equals(this + "[content]", {Pair{key="one", value=1}, Pair{key="two", value=2}, Pair{key="three", value=3}}, to_array(hashtable), _ht_arr_pair_comparator);
+	assert_equals(this.name + "_size", 3, hashtable.len());
+	assert_equals(this.name + "_content", {Pair{key="one", value=1}, Pair{key="two", value=2}, Pair{key="three", value=3}}, hashtable.to_array(), _ht_arr_pair_comparator);
 }
 
 fun hashtable_remove_at() {
 	// arrange
-	var hashtable: Hashtable = copy(default_hashtable);
+	var hashtable: Hashtable = default_hashtable.copy();
 	
 	// act
-	delete(hashtable, "two");
-	delete(hashtable, "four");
-	delete(hashtable, "six");
+	hashtable.delete("two");
+	hashtable.delete("four");
+	hashtable.delete("six");
 	
 	// assert
-	assert_equals(this + "[size]", 3, len(hashtable));
-	assert_equals(this + "[content]", {Pair{key="one", value=1}, Pair{key="five", value=5}, Pair{key="three", value=3}}, to_array(hashtable), _ht_arr_pair_comparator);
+	assert_equals(this.name + "_size", 3, hashtable.len());
+	assert_equals(this.name + "_content", {Pair{key="one", value=1}, Pair{key="five", value=5}, Pair{key="three", value=3}}, hashtable.to_array(), _ht_arr_pair_comparator);
 }
 
 fun hashtable_test_suite() {

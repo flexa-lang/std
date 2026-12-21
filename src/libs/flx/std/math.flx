@@ -2,7 +2,7 @@
 // MIT License
 // Copyright (c) 2024 Carlos Eduardo de Borba Machado
 
-namespace flx;
+
 
 const MAX_VALUE = 9223372036854775807; // 18446744073709551615
 
@@ -36,9 +36,23 @@ fun pow(x: float, n: float): float {
 	return x * pow(x, n / 2) * pow(x, n / 2);
 }
 
+// square root by Newton's method, from a guess above the root, until the step stops shrinking
 fun sqrt(x: float): float {
-	throw "sqrt not implemented";
-	return x;
+	if (x < 0.0) {
+		throw ValueError("sqrt of a negative number");
+	}
+	if (x == 0.0) {
+		return 0.0;
+	}
+	var r = x > 1.0 ? x : 1.0;
+	while (true) {
+		var n = (r + x / r) / 2.0;
+		if (n >= r) {
+			return r;
+		}
+		r = n;
+	}
+	return r;
 }
 
 fun round(val: float): int {
@@ -165,7 +179,7 @@ fun denormalize(normalized: float, min: float, max: float): float {
 fun hash(str: string) {
 	var h: int = 0;
 	for (var i: int = 0; i < len(str); i++) {
-		h = h * 31 + int(str[i]);
+		h = (h * 31 + int(str[i])) % 2147483647;
 	}
 	return h;
 }

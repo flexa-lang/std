@@ -4,52 +4,51 @@
 using flx.std.testing;
 using flx.std.collections.stack;
 
-include namespace flx;
 
-var default_stack: Stack = create_stack();
-push(default_stack, 1);
-push(default_stack, 2);
-push(default_stack, 3);
-push(default_stack, 4);
-push(default_stack, 5);
-push(default_stack, 6);
+var default_stack: Stack = Stack();
+default_stack.push(1);
+default_stack.push(2);
+default_stack.push(3);
+default_stack.push(4);
+default_stack.push(5);
+default_stack.push(6);
 
 fun stack_push() {
 	// arrange
-	var stack: Stack = create_stack();
+	var stack: Stack = Stack();
 	
 	// act
-	push(stack, 1);
-	push(stack, 2);
-	push(stack, 3);
+	stack.push(1);
+	stack.push(2);
+	stack.push(3);
 	
 	// assert
-	assert_equals(this + "[size]", 3, len(stack));
-	assert_equals(this + "[content]", {1, 2, 3}, to_array(stack));
+	assert_equals(this.name + "_size", 3, stack.len());
+	assert_equals(this.name + "_content", {1, 2, 3}, stack.to_array());
 }
 
 fun stack_pop() {
 	// arrange
-	var stack: Stack = copy(default_stack);
+	var stack: Stack = default_stack.copy();
 	
 	// act
-	pop(stack);
-	pop(stack);
-	pop(stack);
+	stack.pop();
+	stack.pop();
+	stack.pop();
 	
 	// assert
-	assert_equals(this + "[size]", 3, len(stack));
-	assert_equals(this + "[content]", {1, 2, 3}, to_array(stack));
+	assert_equals(this.name + "_size", 3, stack.len());
+	assert_equals(this.name + "_content", {1, 2, 3}, stack.to_array());
 }
 
 fun stack_peek() {
 	// arrange
 	
 	// act
-	var val: int = peek(default_stack);
+	var val: int = default_stack.peek();
 	
 	// assert
-	assert_equals(this, 6, val);
+	assert_equals(this.name, 6, val);
 }
 
 fun stack_test_suite() {

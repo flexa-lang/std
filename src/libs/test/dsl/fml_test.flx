@@ -3,8 +3,8 @@
 
 using flx.std.testing;
 using flx.std.DSL.FML;
+using flx.std.collections.dictionary;
 
-include namespace flx;
 
 fun fml_parse_full() {
 	// arrange
@@ -35,26 +35,26 @@ fun fml_parse_full() {
 	var val: Dictionary = fml_parse(fml);
 	
 	// assert
-	assert_true(this + "[bool_true]", find(val, "bool_true"));
-	assert_false(this + "[bool_false]", find(val, "bool_false"));
-	assert_equals(this + "[int]", 1, find(val, "int"));
-	assert_equals(this + "[float]", 10.5, find(val, "float"));
-	assert_equals(this + "[char]", 'X', find(val, "char"));
-	assert_equals(this + "[string]", "this is a string", find(val, "string"));
-	var array = find(val, "array");
-	assert_equals(this + "[array[0]]", 1, array[0]);
-	assert_equals(this + "[array[1]]", '2', array[1]);
-	assert_equals(this + "[array[2]]", "3", array[2]);
-	assert_equals(this + "[array[3].bar]", 5, find(array[3], "bar"));
-	assert_equals(this + "[array[3].qux]", "5", find(array[3], "qux"));
-	assert_true(this + "[array[4]]", array[4]);
-	assert_equals(this + "[multi_dim_array]", { { 1, 2, 3 }, { 1, 2, 3 }, { 1, 2, 3 } }, find(val, "multi_dim_array"));
-	var dict = find(val, "sub_dict");
-	assert_equals(this + "[sub_dict.one]", 1, find(dict, "one"));
-	assert_equals(this + "[sub_dict.two]", 2, find(dict, "two"));
-	assert_equals(this + "[sub_dict.three]", 3, find(dict, "three"));
-	// assert_equals(this, dict, val);
-	// assert_equals(this, string(to_array(dict)), string(to_array(val)));
+	assert_true(this.name + "[bool_true]", val.find("bool_true"));
+	assert_false(this.name + "[bool_false]", val.find("bool_false"));
+	assert_equals(this.name + "_int", 1, val.find("int"));
+	assert_equals(this.name + "_float", 10.5, val.find("float"));
+	assert_equals(this.name + "_char", 'X', val.find("char"));
+	assert_equals(this.name + "_string", "this is a string", val.find("string"));
+	var array = val.find("array");
+	assert_equals(this.name + "[array[0]]", 1, array[0]);
+	assert_equals(this.name + "[array[1]]", '2', array[1]);
+	assert_equals(this.name + "[array[2]]", "3", array[2]);
+	assert_equals(this.name + "[array[3].bar]", 5, array[3].find("bar"));
+	assert_equals(this.name + "[array[3].qux]", "5", array[3].find("qux"));
+	assert_true(this.name + "[array[4]]", array[4]);
+	assert_equals(this.name + "[multi_dim_array]", { { 1, 2, 3 }, { 1, 2, 3 }, { 1, 2, 3 } }, val.find("multi_dim_array"));
+	var dict = val.find("sub_dict");
+	assert_equals(this.name + "[sub_dict.one]", 1, dict.find("one"));
+	assert_equals(this.name + "[sub_dict.two]", 2, dict.find("two"));
+	assert_equals(this.name + "[sub_dict.three]", 3, dict.find("three"));
+	// assert_equals(this.name, dict, val);
+	// assert_equals(this.name, string(dict.to_array()), string(val.to_array()));
 }
 
 fun fml_stringify_full() {
@@ -64,28 +64,28 @@ fun fml_stringify_full() {
 		var qux: string;
 	}
 
-	var sub_dict: Dictionary = create_dictionary();
-	emplace(sub_dict, "one", 1);
-	emplace(sub_dict, "two", 2);
-	emplace(sub_dict, "three", 3);
-	var dict: Dictionary = create_dictionary();
-	emplace(dict, "bool_true", true);
-	emplace(dict, "bool_false", false);
-	emplace(dict, "int", 1);
-	emplace(dict, "float", 10.5);
-	emplace(dict, "char", 'X');
-	emplace(dict, "string", "this is a string");
-	emplace(dict, "array", {1, '2', "3", Foo{bar=5,qux="5"}, true});
-	emplace(dict, "multi_dim_array", {{1, 2, 3}, {1, 2, 3}, {1, 2, 3}});
-	emplace(dict, "struct", Foo{bar=10,qux="str"});
-	emplace(dict, "sub_dict", sub_dict);
+	var sub_dict: Dictionary = Dictionary();
+	sub_dict.emplace("one", 1);
+	sub_dict.emplace("two", 2);
+	sub_dict.emplace("three", 3);
+	var dict: Dictionary = Dictionary();
+	dict.emplace("bool_true", true);
+	dict.emplace("bool_false", false);
+	dict.emplace("int", 1);
+	dict.emplace("float", 10.5);
+	dict.emplace("char", 'X');
+	dict.emplace("string", "this is a string");
+	dict.emplace("array", {1, '2', "3", Foo{bar=5,qux="5"}, true});
+	dict.emplace("multi_dim_array", {{1, 2, 3}, {1, 2, 3}, {1, 2, 3}});
+	dict.emplace("struct", Foo{bar=10,qux="str"});
+	dict.emplace("sub_dict", sub_dict);
 	
 	// act
 	var val: string = fml_stringify(dict);
 	
 	// assert
-	assert_equals(this,
-		"bool_true:true;int:1;float:10.5;char:'X';array:[1,'2',\"3\",bar:5;qux:\"5\";,true];string:\"this is a string\";struct:bar:10;qux:\"str\";;sub_dict:one:1;two:2;three:3;;bool_false:false;multi_dim_array:[[1,2,3],[1,2,3],[1,2,3]];",
+	assert_equals(this.name,
+		"bool_true:true;bool_false:false;int:1;float:10.5;char:'X';string:\"this is a string\";array:[1,'2',\"3\",bar:5;qux:\"5\";,true];multi_dim_array:[[1,2,3],[1,2,3],[1,2,3]];struct:bar:10;qux:\"str\";;sub_dict:one:1;two:2;three:3;;",
 		val);
 }
 

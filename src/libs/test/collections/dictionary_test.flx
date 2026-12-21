@@ -3,18 +3,18 @@
 
 using flx.std.testing;
 using flx.std.collections.dictionary;
+using flx.std.types;
 
-include namespace flx;
 
-var default_dict: Dictionary = create_dictionary();
-emplace(default_dict, "one", 1);
-emplace(default_dict, "two", 2);
-emplace(default_dict, "three", 3);
-emplace(default_dict, "four", 4);
-emplace(default_dict, "five", 5);
-emplace(default_dict, "six", 6);
+var default_dict: Dictionary = Dictionary();
+default_dict.emplace("one", 1);
+default_dict.emplace("two", 2);
+default_dict.emplace("three", 3);
+default_dict.emplace("four", 4);
+default_dict.emplace("five", 5);
+default_dict.emplace("six", 6);
 
-fun _arr_pair_comparator(rval: Pair[], lval: Pair[]) {
+fun _arr_pair_comparator(rval: any[], lval: any[]) {
 	if (len(rval) != len(lval)) {
 		return false;
 	}
@@ -34,40 +34,40 @@ fun _arr_pair_comparator(rval: Pair[], lval: Pair[]) {
 
 fun dict_emplace() {
 	// arrange
-	var dict: Dictionary = create_dictionary();
+	var dict: Dictionary = Dictionary();
 	
 	// act
-	emplace(dict, "one", 1);
-	emplace(dict, "two", 2);
-	emplace(dict, "three", 3);
+	dict.emplace("one", 1);
+	dict.emplace("two", 2);
+	dict.emplace("three", 3);
 	
 	// assert
-	assert_equals(this + "[size]", 3, len(dict));
-	assert_equals(this + "[content]", {Pair{key="one", value=1}, Pair{key="two", value=2}, Pair{key="three", value=3}}, to_array(dict), _arr_pair_comparator);
+	assert_equals(this.name + "_size", 3, dict.len());
+	assert_equals(this.name + "_content", {Pair{key="one", value=1}, Pair{key="two", value=2}, Pair{key="three", value=3}}, dict.to_array(), _arr_pair_comparator);
 }
 
 fun dict_erase() {
 	// arrange
-	var dict: Dictionary = copy(default_dict);
+	var dict: Dictionary = default_dict.copy();
 	
 	// act
-	erase(dict, "two");
-	erase(dict, "four");
-	erase(dict, "six");
+	dict.erase("two");
+	dict.erase("four");
+	dict.erase("six");
 	
 	// assert
-	assert_equals(this + "[size]", 3, len(dict));
-	assert_equals(this + "[content]", {Pair{key="one", value=1}, Pair{key="three", value=3}, Pair{key="five", value=5}}, to_array(dict), _arr_pair_comparator);
+	assert_equals(this.name + "_size", 3, dict.len());
+	assert_equals(this.name + "_content", {Pair{key="one", value=1}, Pair{key="three", value=3}, Pair{key="five", value=5}}, dict.to_array(), _arr_pair_comparator);
 }
 
 fun dict_find() {
 	// arrange
 	
 	// act
-	var val: int = find(default_dict, "four");
+	var val: int = default_dict.find("four");
 	
 	// assert
-	assert_equals(this, 4, val);
+	assert_equals(this.name, 4, val);
 }
 
 fun dictionary_test_suite() {

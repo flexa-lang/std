@@ -3,17 +3,19 @@
 
 using flx.std.testing;
 using flx.std.DSL.YAML;
+using flx.std.collections.dictionary;
 
-include namespace flx;
 
 fun yaml_stringify_full() {
 	// arrange
 	var match_str = `
 ---
 bool_true: true
+bool_false: false
 int: 1
 float: 10.5
 char: "X"
+string: "this is a string"
 array:
   - 1
   - "2"
@@ -22,15 +24,6 @@ array:
     bar: 5
     qux: "5"
   - true
-string: "this is a string"
-struct:
-  bar: 10
-  qux: "str"
-sub_dict:
-  one: 1
-  two: 2
-  three: 3
-bool_false: false
 multi_dim_array:
   -
     - 1
@@ -44,6 +37,13 @@ multi_dim_array:
     - 1
     - 2
     - 3
+struct:
+  bar: 10
+  qux: "str"
+sub_dict:
+  one: 1
+  two: 2
+  three: 3
 ...
 `;
 
@@ -52,27 +52,27 @@ multi_dim_array:
 		var qux: string;
 	}
 
-	var sub_dict: Dictionary = create_dictionary();
-	emplace(sub_dict, "one", 1);
-	emplace(sub_dict, "two", 2);
-	emplace(sub_dict, "three", 3);
-	var dict: Dictionary = create_dictionary();
-	emplace(dict, "bool_true", true);
-	emplace(dict, "bool_false", false);
-	emplace(dict, "int", 1);
-	emplace(dict, "float", 10.5);
-	emplace(dict, "char", 'X');
-	emplace(dict, "string", "this is a string");
-	emplace(dict, "array", {1, '2', "3", Foo{bar=5,qux="5"}, true});
-	emplace(dict, "multi_dim_array", {{1, 2, 3}, {1, 2, 3}, {1, 2, 3}});
-	emplace(dict, "struct", Foo{bar=10,qux="str"});
-	emplace(dict, "sub_dict", sub_dict);
+	var sub_dict: Dictionary = Dictionary();
+	sub_dict.emplace("one", 1);
+	sub_dict.emplace("two", 2);
+	sub_dict.emplace("three", 3);
+	var dict: Dictionary = Dictionary();
+	dict.emplace("bool_true", true);
+	dict.emplace("bool_false", false);
+	dict.emplace("int", 1);
+	dict.emplace("float", 10.5);
+	dict.emplace("char", 'X');
+	dict.emplace("string", "this is a string");
+	dict.emplace("array", {1, '2', "3", Foo{bar=5,qux="5"}, true});
+	dict.emplace("multi_dim_array", {{1, 2, 3}, {1, 2, 3}, {1, 2, 3}});
+	dict.emplace("struct", Foo{bar=10,qux="str"});
+	dict.emplace("sub_dict", sub_dict);
 	
 	// act
 	var val: string = yaml_stringify(dict);
 	
 	// assert
-	assert_equals(this, match_str, val);
+	assert_equals(this.name, match_str, val);
 }
 
 fun yaml_test_suite() {
